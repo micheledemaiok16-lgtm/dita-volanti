@@ -87,7 +87,9 @@
 
   .modes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
   @media (max-width: 800px) { .modes { grid-template-columns: 1fr; } }
-  .mode.pc { border-top: 8px solid var(--blue); }
+  .mode.pc { border-top: 8px solid var(--blue); grid-column: 1 / -1; }
+  .mode.pc .rain-rules { grid-template-columns: repeat(3, 1fr); }
+  @media (max-width: 800px) { .mode.pc .rain-rules { grid-template-columns: 1fr; } }
   .mode.pc .rain-rules li { background: #e3edff; }
   .play-btn.blue { background: var(--blue); box-shadow: 0 5px 0 #2a5bc7; }
   .play-btn.blue:active { box-shadow: 0 2px 0 #2a5bc7; }
@@ -132,14 +134,18 @@
   .mode h3 { margin: 0 0 6px; font-size: 26px; display: flex; align-items: center; gap: 10px; }
   .mode p { margin: 0 0 16px; color: var(--muted); }
   .mode .big-emoji { font-size: 34px; }
-  .mode.race { border-top: 8px solid var(--orange); }
+  .mode.race { border-top: 8px solid var(--orange); grid-column: 1 / -1; }
   .mode.rain { border-top: 8px solid var(--purple); }
   .mode.dino { border-top: 8px solid var(--green); }
   .mode.dino .rain-rules li { background: var(--green-soft); }
   .play-btn.green { background: var(--green); box-shadow: 0 5px 0 #17824d; }
   .play-btn.green:active { box-shadow: 0 2px 0 #17824d; }
 
-  .texts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .texts { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px 10px; }
+  @media (max-width: 1000px) { .texts { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 600px) { .texts { grid-template-columns: repeat(2, 1fr); } }
+  .text-group { display: flex; flex-direction: column; gap: 8px; }
+  .text-part { font-family: 'Fredoka', sans-serif; font-weight: 600; font-size: 18px; padding: 0 2px 2px; border-bottom: 3px solid #ffd9cb; }
   .text-btn {
     display: flex; align-items: center; gap: 10px; text-align: left;
     background: #fff4ef; border: 2px solid #ffd9cb; border-radius: 14px; padding: 10px 12px;
@@ -533,7 +539,7 @@
       </div>
       <div class="card mode race">
         <h3><span class="big-emoji">🏎️</span> Gara di scrittura</h3>
-        <p>Riscrivi la curiosità più veloce che puoi e batti il robot! Ogni parola giusta fa avanzare la tua macchina.</p>
+        <p>Scegli una curiosità su CPU, RAM, scheda madre, hard disk o SSD, riscrivila più veloce che puoi e batti il robot! Ogni parola giusta fa avanzare la tua macchina.</p>
         <div class="texts" id="textList"></div>
       </div>
       <div class="card mode rain">
@@ -884,17 +890,50 @@
 
 <script>
 /* ======================= DATI ======================= */
+/* Curiosità della gara di scrittura, tre per ogni pezzo del computer.
+   Nei testi si usano solo caratteri facili da scrivere con la tastiera italiana:
+   niente virgolette, parentesi, numeri con il punto o la virgola, "é" e maiuscole accentate. */
+const TEXT_PARTS = { 'CPU': '🧠', 'RAM': '⚡', 'Scheda madre': '🟩', 'Hard disk': '💿', 'SSD': '💾' };
 const TEXTS = [
-  { emoji: '🐙', title: 'Il polpo',
-    text: 'Il polpo ha tre cuori e il sangue blu. Due cuori pompano il sangue verso le branchie, il terzo lo manda in tutto il corpo. Inoltre ogni suo braccio riesce a toccare e anche ad assaggiare!' },
-  { emoji: '🍯', title: 'Il miele',
-    text: 'Il miele non scade mai. Gli archeologi hanno trovato vasetti di miele dentro antiche tombe egizie vecchie di tremila anni, ed era ancora buono da mangiare. Le api lo fanno con il nettare dei fiori.' },
-  { emoji: '🪐', title: 'Venere',
-    text: 'Su Venere un giorno dura più di un anno. Il pianeta gira su se stesso così lentamente che ci mette più tempo a fare un giro completo che a girare intorno al Sole. Ed è anche il pianeta più caldo!' },
-  { emoji: '🐨', title: 'I koala',
-    text: 'I koala dormono fino a venti ore al giorno. Mangiano solo foglie di eucalipto, che danno pochissima energia, quindi devono riposare tanto. Le loro impronte digitali sono quasi uguali alle nostre.' },
-  { emoji: '🦒', title: 'Le giraffe',
-    text: 'Le giraffe hanno una lingua blu scuro lunga quasi mezzo metro. Il colore la protegge dalle scottature mentre mangiano le foglie più alte degli alberi. Il loro cuore pesa più di dieci chili!' },
+  /* ---------- CPU ---------- */
+  { part: 'CPU', emoji: '💡', title: 'Miliardi di interruttori',
+    text: 'La CPU è una piastrina di silicio, un materiale che si ricava dalla sabbia. Sopra sono incisi miliardi di transistor, minuscoli interruttori che possono essere solo accesi o spenti. Acceso vale 1, spento vale 0: con queste due cifre il processore fa tutti i suoi calcoli. Ogni transistor è migliaia di volte più sottile di un capello!' },
+  { part: 'CPU', emoji: '🥇', title: 'Il primo microprocessore',
+    text: 'Il primo microprocessore messo in vendita si chiamava Intel 4004 ed è nato nel 1971. A guidare il progetto fu un italiano, Federico Faggin, nato a Vicenza. Quel chip conteneva 2300 transistor ed era più piccolo di un\'unghia. Le CPU di oggi ne contengono miliardi, cioè milioni di volte di più!' },
+  { part: 'CPU', emoji: '⏱️', title: 'Il battito della CPU',
+    text: 'La CPU ha un orologio interno che batte il tempo dei calcoli. La sua velocità si misura in gigahertz: 3 gigahertz vogliono dire tre miliardi di battiti al secondo! Le CPU moderne hanno anche più nuclei, chiamati core: sono come tanti cervelli che lavorano insieme. Tutto questo lavoro produce calore: senza ventola la CPU scotterebbe in pochi secondi e si spegnerebbe da sola per proteggersi.' },
+
+  /* ---------- RAM ---------- */
+  { part: 'RAM', emoji: '🎯', title: 'Accesso casuale',
+    text: 'RAM vuol dire Random Access Memory, cioè memoria ad accesso casuale. Significa che il computer può leggere subito qualsiasi casella della memoria, senza passare da tutte le altre. Per questo la RAM è rapidissima: risponde in poche decine di miliardesimi di secondo, milioni di volte più in fretta di un battito di ciglia!' },
+  { part: 'RAM', emoji: '🔋', title: 'Perché la RAM dimentica',
+    text: 'Ogni casella della RAM è un minuscolo serbatoio di carica elettrica, chiamato condensatore. Se è carico vale 1, se è scarico vale 0. Questi serbatoi però perdono la carica in fretta, così il computer li ricarica molte volte al secondo. Quando togli la corrente si svuotano tutti: ecco come mai la RAM dimentica ogni cosa!' },
+  { part: 'RAM', emoji: '🚀', title: 'Dalla Luna al telefono',
+    text: 'Il computer che nel 1969 guidò gli astronauti sulla Luna aveva circa 4 kilobyte di RAM. Oggi un telefono può averne 8 gigabyte, cioè due milioni di volte di più! Più RAM significa più programmi aperti insieme. Quando la RAM si riempie, il computer usa il disco come memoria di riserva e diventa molto più lento.' },
+
+  /* ---------- Scheda madre ---------- */
+  { part: 'Scheda madre', emoji: '🥪', title: 'Una lasagna di strade',
+    text: 'La scheda madre non ha un solo piano di strade: è fatta di tanti strati sottili incollati uno sull\'altro, come una lasagna. In ogni strato corrono piste di rame che portano i segnali da un pezzo all\'altro. Il colore verde è solo una vernice che protegge il rame: infatti esistono schede madri nere, rosse e blu.' },
+  { part: 'Scheda madre', emoji: '⏰', title: 'Il primo a svegliarsi',
+    text: 'Sulla scheda madre vive un piccolo programma chiamato BIOS, il primo a svegliarsi quando premi il tasto di accensione. Controlla che CPU, RAM e dischi funzionino e poi fa partire il sistema operativo. Accanto c\'è una pila a bottone che tiene in vita l\'orologio: così il computer sa che ore sono anche dopo essere rimasto spento.' },
+  { part: 'Scheda madre', emoji: '🧩', title: 'Madre di tante figlie',
+    text: 'Si chiama scheda madre dato che ospita tante schede più piccole, dette schede figlie, come la scheda video. La CPU si appoggia su uno zoccolo chiamato socket, che ha più di mille contatti dorati. Alcune piste di rame fanno curve a serpentina: allungano la strada apposta, così tutti i segnali arrivano nello stesso istante.' },
+
+  /* ---------- Hard disk ---------- */
+  { part: 'Hard disk', emoji: '🏋️', title: 'Un disco da una tonnellata',
+    text: 'Il primo hard disk è nato nel 1956 nei laboratori della IBM. Era grande come due frigoriferi, pesava circa una tonnellata e conteneva 5 megabyte: lo spazio di una sola canzone! Per spostarlo serviva un carrello elevatore. Oggi un hard disk sta nel palmo di una mano e contiene milioni di volte più dati.' },
+  { part: 'Hard disk', emoji: '💨', title: 'Più veloce di un\'auto',
+    text: 'I dischi di un hard disk girano 7200 volte al minuto, cioè 120 giri ogni secondo: il bordo corre a più di cento chilometri all\'ora! Sopra il disco vola una testina che legge i dati senza mai toccarlo. Resta sospesa su un cuscino d\'aria migliaia di volte più sottile di un capello: se lo sfiorasse, lo rovinerebbe.' },
+  { part: 'Hard disk', emoji: '🧲', title: 'Scrivere con le calamite',
+    text: 'L\'hard disk scrive i dati con il magnetismo. La superficie del disco è divisa in migliaia di miliardi di zone minuscole: la testina le magnetizza in un verso oppure nell\'altro, e così registra gli 0 e gli 1. Dentro non deve entrare nemmeno un granello di polvere: per la testina sarebbe come un sasso enorme in mezzo alla strada!' },
+
+  /* ---------- SSD ---------- */
+  { part: 'SSD', emoji: '🔒', title: 'Elettroni in trappola',
+    text: 'SSD vuol dire Solid State Drive, cioè unità a stato solido: dentro non c\'è niente che si muove. I dati sono scritti in miliardi di celle minuscole che intrappolano gli elettroni. Cella piena o cella vuota: ecco gli 0 e gli 1. Gli elettroni restano in trappola anche senza corrente, così i tuoi file non spariscono quando spegni il computer.' },
+  { part: 'SSD', emoji: '📸', title: 'Una memoria chiamata flash',
+    text: 'La memoria degli SSD si chiama flash. La inventò in Giappone l\'ingegnere Fujio Masuoka negli anni Ottanta. Il nome nasce dal fatto che i dati si cancellano in un lampo, come il flash di una macchina fotografica. La stessa memoria si trova nelle chiavette USB e nei telefoni. Negli SSD moderni le celle sono impilate in più di cento piani, come in un grattacielo!' },
+  { part: 'SSD', emoji: '♻️', title: 'Celle che si consumano',
+    text: 'Un SSD non deve aspettare un disco che gira: trova i dati in un istante ed è decine di volte più veloce di un hard disk. Ha però un punto debole: ogni cella si può riscrivere solo un certo numero di volte, poi si consuma. Per questo un piccolo chip di controllo distribuisce le scritture su tutte le celle, così invecchiano insieme e l\'SSD dura tanti anni.' },
 ];
 
 const DIFF = {
@@ -1042,12 +1081,20 @@ document.querySelectorAll('#diff button').forEach(b => b.onclick = () => {
 });
 (function buildTextList() {
   const list = $('textList');
+  let group = null, part = null;
   TEXTS.forEach((t, i) => {
+    if (t.part !== part) {   // una colonna per ogni pezzo del computer
+      part = t.part;
+      group = document.createElement('div');
+      group.className = 'text-group';
+      group.innerHTML = `<div class="text-part">${TEXT_PARTS[part]} ${part}</div>`;
+      list.appendChild(group);
+    }
     const b = document.createElement('button');
     b.className = 'text-btn';
     b.innerHTML = `<span class="em">${t.emoji}</span>${t.title}`;
     b.onclick = () => startRace(i);
-    list.appendChild(b);
+    group.appendChild(b);
   });
   const r = document.createElement('button');
   r.className = 'text-btn random';
@@ -1162,7 +1209,7 @@ function startRace(idx) {
     view.appendChild(wEl);
   });
 
-  $('textTitle').textContent = t.emoji + ' ' + t.title;
+  $('textTitle').textContent = `${t.emoji} ${t.part} · ${t.title}`;
   $('racePill').textContent = DIFF[difficulty].label;
   $('racePill').className = 'pill ' + difficulty;
   $('botName').textContent = `🤖 Robot (${DIFF[difficulty].bot} ppm)`;
@@ -1273,7 +1320,7 @@ function finishRace() {
   const key = 'bestWpm_' + difficulty;
   const record = wpm > me.get(key, 0);
   if (record) me.set(key, wpm);
-  logGame({ g: 'race', score: wpm, acc, won, sec: Math.round(sec), stars, rec: record, what: TEXTS[race.idx].title });
+  logGame({ g: 'race', score: wpm, acc, won, sec: Math.round(sec), stars, rec: record, what: `${TEXTS[race.idx].part} · ${TEXTS[race.idx].title}` });
   won ? sfx.win() : sfx.level();
   const next = (race.idx + 1) % TEXTS.length;
   showResult({
