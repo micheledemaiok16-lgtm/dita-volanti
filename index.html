@@ -487,6 +487,48 @@
   .h-backup span { color: var(--muted); }
   .h-backup-btns { display: flex; gap: 8px; flex-wrap: wrap; }
 
+  /* ---------- laboratorio ESP32 ---------- */
+  .mode.lab { border-top: 8px solid #0ea5a4; grid-column: 1 / -1; }
+  .mode.lab .rain-rules { grid-template-columns: repeat(3, 1fr); }
+  @media (max-width: 800px) { .mode.lab .rain-rules { grid-template-columns: 1fr; } }
+  .mode.lab .rain-rules li { background: #dcf5f4; }
+  .play-btn.teal { background: #0b8584; box-shadow: 0 5px 0 #086160; }
+  .play-btn.teal:active { box-shadow: 0 2px 0 #086160; }
+  .lab-grid { display: grid; grid-template-columns: minmax(0, 2.5fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  @media (max-width: 900px) { .lab-grid { grid-template-columns: minmax(0, 1fr); } }
+  .lab-tools { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+  .lab-tool { border: 2px solid var(--line); background: var(--paper); border-radius: 12px; padding: 8px 12px; font-weight: 800; color: var(--ink); }
+  .lab-tool[aria-pressed="true"] { background: var(--yellow); border-color: var(--ink); }
+  .lab-boardbox { padding: 10px; overflow-x: auto; }
+  #labSvg { width: 100%; min-width: 620px; height: auto; display: block; user-select: none; touch-action: manipulation; }
+  #labSvg text { font-family: 'Nunito', sans-serif; font-weight: 800; pointer-events: none; }
+  .hole { cursor: pointer; }
+  .hole .hit { fill: transparent; }
+  .hole .dot { fill: #4a5266; transition: fill .15s; }
+  .hole.pin .dot { fill: #e9c46a; }
+  .hole.pin.gpio .dot { fill: #8b93a5; }
+  .hole.v3 .dot { fill: var(--red); } .hole.v5 .dot { fill: #f59e0b; } .hole.gnd .dot { fill: var(--blue); }
+  .hole.same .dot { fill: var(--purple); }
+  .hole.hint .hit { fill: rgba(255, 201, 60, .65); stroke: var(--orange); stroke-width: 3; animation: pulse .8s infinite; }
+  .hole.first .hit, .hole:hover .hit { fill: rgba(139, 92, 246, .28); }
+  #labParts { pointer-events: none; }
+  #labParts .cap { pointer-events: auto; cursor: pointer; }
+  #labSvg.trash #labParts .comp { pointer-events: auto; cursor: pointer; }
+  #labSvg.trash #labParts .comp:hover { opacity: .45; }
+  .lab-power { margin-top: 12px; }
+  .lab-power .play-btn.on { background: var(--red); box-shadow: 0 5px 0 #a83236; }
+  .lab-msg { border-radius: 12px; padding: 10px 14px; margin-top: 12px; font-weight: 800; font-size: 17px; background: #eef2fb; min-height: 46px; }
+  .lab-msg.good { background: var(--green-soft); color: #14693f; }
+  .lab-msg.bad { background: var(--red-soft); color: #a32227; }
+  .lab-msg div + div { margin-top: 6px; }
+  .side ol { margin: 6px 0 12px; padding-left: 22px; line-height: 1.5; }
+  .side li { margin-bottom: 5px; }
+  .side li.done { color: #14693f; }
+  .side li.done::after { content: ' ✅'; }
+  .lab-legend { margin-top: 12px !important; }
+  .lab-real { background: #fff6d8; border-radius: 12px; padding: 12px 14px; }
+  .lab-real h4 { margin: 0; font-family: 'Fredoka', sans-serif; font-size: 19px; }
+
   @media print {
     body { background: #fff !important; }
     header, .topbar, .d-actions, .overlay, .screen:not(#diploma) { display: none !important; }
@@ -537,9 +579,19 @@
         </ul>
         <button class="play-btn yellow" id="playQuiz">🗺️ Inizia l'avventura</button>
       </div>
+      <div class="card mode lab">
+        <h3><span class="big-emoji">🔌</span> Laboratorio ESP32</h3>
+        <p>Collega i pezzi sulla breadboard virtuale, dai corrente e scopri se il circuito funziona. Poi montalo dal vero!</p>
+        <ul class="rain-rules">
+          <li>🔋 Si parte dai pin di tensione: 3V3 e GND</li>
+          <li>🚨 Poi resistenza e LED, pulsante e buzzer</li>
+          <li>🔎 Se qualcosa non va, ti aiuta a trovare l'errore</li>
+        </ul>
+        <button class="play-btn teal" id="playLab">🔌 Entra nel laboratorio</button>
+      </div>
       <div class="card mode race">
         <h3><span class="big-emoji">🏎️</span> Gara di scrittura</h3>
-        <p>Scegli una curiosità su CPU, RAM, scheda madre, hard disk o SSD, riscrivila più veloce che puoi e batti il robot! Ogni parola giusta fa avanzare la tua macchina.</p>
+        <p>Scegli un testo sull'ESP32 e i suoi circuiti o sui pezzi del computer, riscrivilo più veloce che puoi e batti il robot! Ogni parola giusta fa avanzare la tua macchina.</p>
         <div class="texts" id="textList"></div>
       </div>
       <div class="card mode rain">
@@ -615,6 +667,24 @@
         <button class="btn" id="histClear">🗑️ Cancella i miei progressi</button>
         <input type="file" id="histFile" accept=".json,application/json" style="display:none">
       </div>
+    </div>
+  </section>
+
+  <!-- ================= LABORATORIO ESP32 ================= -->
+  <section class="screen" id="lab">
+    <div class="topbar">
+      <h2>🔌 Laboratorio ESP32</h2>
+      <button class="btn" id="labMenu">🏠 Menu</button>
+    </div>
+    <div class="tabs" id="labTabs"></div>
+    <div class="lab-grid">
+      <div>
+        <div class="lab-tools" id="labTools"></div>
+        <div class="card lab-boardbox"><svg id="labSvg" viewBox="0 0 930 510" aria-label="ESP32 e breadboard"></svg></div>
+        <div class="lab-power"><button class="play-btn teal" id="labPower"></button></div>
+        <div class="lab-msg" id="labMsg" role="status"></div>
+      </div>
+      <div class="card side" id="labSide"></div>
     </div>
   </section>
 
@@ -890,11 +960,52 @@
 
 <script>
 /* ======================= DATI ======================= */
-/* Curiosità della gara di scrittura, tre per ogni pezzo del computer.
+/* Curiosità della gara di scrittura, tre per ogni argomento: ESP32 e pezzi del computer.
    Nei testi si usano solo caratteri facili da scrivere con la tastiera italiana:
    niente virgolette, parentesi, numeri con il punto o la virgola, "é" e maiuscole accentate. */
-const TEXT_PARTS = { 'CPU': '🧠', 'RAM': '⚡', 'Scheda madre': '🟩', 'Hard disk': '💿', 'SSD': '💾' };
+const TEXT_PARTS = { 'ESP32': '📟', 'Progetti': '🛠️', 'Breadboard': '🍞', 'LED': '🚨', 'Pulsante e buzzer': '🔔',
+  'CPU': '🧠', 'RAM': '⚡', 'Scheda madre': '🟩', 'Hard disk': '💿', 'SSD': '💾' };
 const TEXTS = [
+  /* ---------- ESP32: come funziona ---------- */
+  { part: 'ESP32', emoji: '🤏', title: 'Un computer in miniatura',
+    text: 'L\'ESP32 è un microcontrollore, cioè un computer minuscolo racchiuso in un solo chip. Dentro ci sono processore, memoria e radio. Non ha schermo, mouse o tastiera: esegue un solo programma, sempre lo stesso, e lo ricomincia da capo ogni volta che gli dai corrente. Costa pochi euro e consuma pochissima energia.' },
+  { part: 'ESP32', emoji: '🦿', title: 'I piedini che parlano',
+    text: 'Ai bordi della scheda ci sono tanti piedini di metallo chiamati pin. Molti si chiamano GPIO e li comandi tu con il programma. Se un pin è un\'uscita manda corrente, per esempio per accendere un LED. Se invece è un\'entrata ascolta, per esempio per sapere se un pulsante è premuto. Sono le mani e le orecchie del chip!' },
+  { part: 'ESP32', emoji: '🔋', title: 'I pin di tensione',
+    text: 'La corrente arriva dal cavo USB a 5 volt, ma il chip lavora a poco più di 3 volt. Un componente della scheda abbassa la tensione e la porta sul pin 3V3. Il pin GND, chiamato anche massa, è la strada del ritorno. La corrente esce da 3V3, attraversa il circuito e torna a GND: se il giro si interrompe, si ferma tutto.' },
+
+  /* ---------- ESP32: cosa si può fare ---------- */
+  { part: 'Progetti', emoji: '📡', title: 'Senza fili',
+    text: 'L\'ESP32 sa usare il WiFi e il Bluetooth, proprio come un telefono. Può collegarsi a internet, mandare messaggi e perfino ospitare una piccola pagina web. Così puoi premere un bottone sul telefono e accendere una luce in un\'altra stanza. Gli oggetti collegati in questo modo formano l\'internet delle cose.' },
+  { part: 'Progetti', emoji: '🌱', title: 'Sensori per sentire il mondo',
+    text: 'Con i sensori giusti l\'ESP32 può misurare la temperatura, la luce, la distanza o l\'umidità della terra. Immagina un vaso intelligente: il sensore controlla la terra, il programma decide se è troppo secca e una piccola pompa dà acqua alla pianta. Sentire, decidere e agire: anche i robot funzionano così!' },
+  { part: 'Progetti', emoji: '🤖', title: 'Dal LED al robot',
+    text: 'Tutti cominciano facendo lampeggiare un LED, poi la fantasia fa il resto. Con un ESP32 puoi costruire un campanello, un semaforo, un allarme per la cameretta, una stazione meteo o un robot telecomandato. Il trucco è sempre lo stesso: si parte da un circuito piccolo, si prova, e solo quando funziona si aggiunge un altro pezzo.' },
+
+  /* ---------- Breadboard ---------- */
+  { part: 'Breadboard', emoji: '🍞', title: 'Il tagliere del pane',
+    text: 'Breadboard in inglese vuol dire tagliere per il pane. Tanti anni fa gli appassionati di radio fissavano i fili e i pezzi proprio su un tagliere di legno, con viti e chiodini. Oggi la breadboard è di plastica e piena di buchi: infili i componenti, provi il circuito e, se sbagli, sfili tutto e ricominci senza saldare niente.' },
+  { part: 'Breadboard', emoji: '🕳️', title: 'Le strade nascoste',
+    text: 'Sotto i buchi della breadboard ci sono delle mollette di metallo. Ogni colonna corta unisce cinque buchi: due fili infilati nella stessa colonna sono collegati anche se non si toccano. Il solco al centro divide le due metà. Le strisce lunghe con il più e con il meno servono invece a portare la corrente lungo tutta la scheda.' },
+  { part: 'Breadboard', emoji: '🚦', title: 'Le regole d\'oro',
+    text: 'Prima regola: stacca il cavo USB ogni volta che sposti un filo. Seconda regola: usa fili rossi per il più e neri per il meno, così trovi subito gli errori. Terza regola: non collegare mai 3V3 direttamente a GND, sarebbe un cortocircuito! Ricontrolla tutto con calma e solo alla fine ridai corrente.' },
+
+  /* ---------- LED e resistenza ---------- */
+  { part: 'LED', emoji: '🚨', title: 'Una porta a senso unico',
+    text: 'Il LED è una lucina che lascia passare la corrente in un solo verso. Ha due gambe: quella lunga è il più e quella corta è il meno. Se con il nostro ESP32 lo metti al contrario non si accende, ma non si rompe: basta girarlo. A differenza delle vecchie lampadine si scalda poco, dura per anni e consuma pochissimo.' },
+  { part: 'LED', emoji: '🚰', title: 'La resistenza salva LED',
+    text: 'Il LED è goloso: senza un freno prende troppa corrente e può bruciarsi in un attimo. Il freno è la resistenza, che funziona come una strettoia in un tubo dell\'acqua e fa passare solo la corrente giusta. Si mette in fila con il LED, prima o dopo è lo stesso, e non ha un verso: puoi girarla come vuoi.' },
+  { part: 'LED', emoji: '🌈', title: 'Il codice dei colori',
+    text: 'Le righe colorate sulla resistenza sono un codice segreto che indica il suo valore in ohm. Rosso vale 2 e marrone vale 1. In una resistenza con quattro righe, le prime due sono cifre e la terza dice quanti zeri aggiungere: rosso, rosso, marrone significa 220 ohm, un valore perfetto per accendere un LED con l\'ESP32.' },
+
+  /* ---------- Pulsante e buzzer ---------- */
+  { part: 'Pulsante e buzzer', emoji: '🔘', title: 'Il ponte levatoio',
+    text: 'Il pulsante è come un ponte levatoio: quando lo premi il ponte si abbassa e la corrente passa, quando lo lasci si rialza e la corrente si ferma. Ha quattro gambe, ma sono già unite a due a due. Sulla breadboard si mette a cavallo del solco: le due coppie restano separate e si uniscono solo quando premi.' },
+  { part: 'Pulsante e buzzer', emoji: '🔔', title: 'Il disco che vibra',
+    text: 'Dentro molti buzzer c\'è un dischetto che si piega quando riceve corrente. Se si piega avanti e indietro migliaia di volte al secondo, fa vibrare l\'aria e noi sentiamo un suono. Il buzzer attivo suona da solo appena riceve corrente, quello passivo ha bisogno di un programma che gli dia il ritmo, ma può suonare melodie.' },
+  { part: 'Pulsante e buzzer', emoji: '🚪', title: 'Collegare il campanello',
+    text: 'Per fare un campanello la corrente parte da 3V3 e arriva al pulsante. Dopo il pulsante la strada si divide: un ramo attraversa la resistenza e il LED, l\'altro attraversa il buzzer. Poi i due rami si riuniscono e tornano a GND. Quando premi, luce e suono partono insieme: questo si chiama collegamento in parallelo.' },
+
   /* ---------- CPU ---------- */
   { part: 'CPU', emoji: '💡', title: 'Miliardi di interruttori',
     text: 'La CPU è una piastrina di silicio, un materiale che si ricava dalla sabbia. Sopra sono incisi miliardi di transistor, minuscoli interruttori che possono essere solo accesi o spenti. Acceso vale 1, spento vale 0: con queste due cifre il processore fa tutti i suoi calcoli. Ogni transistor è migliaia di volte più sottile di un capello!' },
@@ -1083,7 +1194,7 @@ document.querySelectorAll('#diff button').forEach(b => b.onclick = () => {
   const list = $('textList');
   let group = null, part = null;
   TEXTS.forEach((t, i) => {
-    if (t.part !== part) {   // una colonna per ogni pezzo del computer
+    if (t.part !== part) {   // una colonna per ogni argomento
       part = t.part;
       group = document.createElement('div');
       group.className = 'text-group';
@@ -1109,10 +1220,11 @@ function renderRecords() {
     <div class="record"><b>${me.get('bestRain_' + difficulty, 0)}</b><span>🏆 Record pioggia (${d})</span></div>
     <div class="record"><b>${me.get('bestDino_' + difficulty, 0)}</b><span>🏆 Record corsa (${d})</span></div>
     <div class="record"><b>${me.get('bestPc_' + difficulty, 0)}</b><span>🏆 Record quiz PC (${d})</span></div>
-    <div class="record"><b>${quizStars().reduce((a, b) => a + b, 0)} / ${TAPPE.length * 3} ⭐</b><span>🧩 Stelle grande quiz</span></div>`;
+    <div class="record"><b>${quizStars().reduce((a, b) => a + b, 0)} / ${TAPPE.length * 3} ⭐</b><span>🧩 Stelle grande quiz</span></div>
+    <div class="record"><b>${labStars().reduce((a, b) => a + b, 0)} / 15 ⭐</b><span>🔌 Stelle laboratorio</span></div>`;
 }
 function goMenu() {
-  stopRace(); stopRain(); stopDino(); stopPc(); stopQuiz(); hideResult();
+  stopRace(); stopRain(); stopDino(); stopPc(); stopQuiz(); stopLab(); hideResult();
   show('menu'); renderRecords();
 }
 $('goHome').onclick = goMenu;
@@ -2637,6 +2749,406 @@ function deletePlayer(id) {
 }
 $('playerBtn').onclick = () => openPlayers(!playerId);
 
+/* ======================= LABORATORIO ESP32 =======================
+   Buchi: "T+5" / "T-5" strisce in alto, "B+5" / "B-5" in basso, "a5"…"j5" la griglia;
+   "3V3", "GND", "GND2", "5V" e i GPIO sono i pin della scheda.
+   Pezzi: { t: 'wire'|'res'|'led'|'buz', a, b } (a = gamba +)  oppure  { t: 'btn', c } (colonne c e c+2). */
+const LAB_COLS = 20;
+const LAB_PINS = ['3V3', 'GND', 'D4', 'D5', 'D18', 'D23', 'GND2', '5V'];
+const LAB_POWER = ['3V3', 'GND', 'GND2', '5V'];
+const LAB_TOOLS = {
+  wire: { e: '〰️', n: 'Filo' }, res: { e: '🟫', n: 'Resistenza 220 Ω' }, led: { e: '🚨', n: 'LED' },
+  btn: { e: '🔘', n: 'Pulsante' }, buz: { e: '🔔', n: 'Buzzer' }, trash: { e: '🗑️', n: 'Togli' },
+};
+const LAB_TIP = {
+  wire: 'Filo: clicca il punto di partenza e poi quello di arrivo.',
+  res: 'Resistenza: clicca due buchi in colonne diverse. Non ha un verso.',
+  led: 'LED: clicca prima il buco della gamba lunga (+), poi quello della gamba corta (−).',
+  btn: 'Pulsante: clicca una colonna. Si mette da solo a cavallo del solco e occupa anche due colonne più a destra.',
+  buz: 'Buzzer: clicca prima il buco del + e poi quello del −.',
+  trash: 'Togli: clicca il pezzo che vuoi sfilare.',
+};
+const LAB_RAILS = [{ t: 'wire', a: '3V3', b: 'T+1' }, { t: 'wire', a: 'GND', b: 'T-1' }];
+const LAB_LED = [{ t: 'res', a: 'i6', b: 'i10' }, { t: 'led', a: 'h10', b: 'h11' }, { t: 'wire', a: 'j11', b: 'T-11' }];
+const LAB_BTN = [{ t: 'btn', c: 4 }, { t: 'wire', a: 'T+4', b: 'j4' }];
+const LAB = [
+  { e: '🔋', title: 'I pin di tensione', tab: 'Tensione',
+    goal: 'Porta la corrente dell\'ESP32 sulle strisce lunghe della breadboard: 3V3 sul + e GND sul −.', start: [],
+    steps: [['Un filo da <b>3V3</b> alla striscia <b>+</b> in alto', LAB_RAILS[0]], ['Un filo da <b>GND</b> alla striscia <b>−</b> in alto', LAB_RAILS[1]]],
+    real: ['Stacca il cavo USB.', 'Cerca le scritte <b>3V3</b> e <b>GND</b> sulla tua scheda: la posizione cambia da modello a modello.', 'Filo rosso da 3V3 al +, filo nero da GND al −.', 'Controlla che i due fili non si tocchino, poi attacca la USB. Se la scheda scalda o la sua lucina si spegne, stacca subito!'] },
+  { e: '🚨', title: 'Resistenza e LED', tab: 'LED',
+    goal: 'Accendi il LED! La corrente deve fare tutto il giro: +, resistenza, LED, −.', start: LAB_RAILS,
+    steps: [['Un filo dalla striscia <b>+</b> alla colonna 6', { t: 'wire', a: 'T+6', b: 'j6' }], ['La <b>resistenza</b> dalla colonna 6 alla 10', LAB_LED[0]],
+      ['Il <b>LED</b>: gamba lunga (+) nella colonna 10, gamba corta nella 11', LAB_LED[1]], ['Un filo dalla colonna 11 alla striscia <b>−</b>', LAB_LED[2]]],
+    real: ['Stacca il cavo USB.', 'Monta resistenza (da 220 a 330 ohm) e LED come nel disegno.', 'Ricontrolla: la gamba <b>lunga</b> del LED va verso il +.', 'Attacca la USB. Se non si accende, stacca, gira il LED e riprova.'] },
+  { e: '🔘', title: 'Il pulsante', tab: 'Pulsante',
+    goal: 'Il LED si deve accendere solo mentre tieni premuto il pulsante.', start: [...LAB_RAILS, ...LAB_LED],
+    steps: [['Il <b>pulsante</b> a cavallo del solco, nelle colonne 4 e 6', LAB_BTN[0]], ['Un filo dalla striscia <b>+</b> alla colonna 4', LAB_BTN[1]]],
+    real: ['Stacca il cavo USB.', 'Togli il filo che portava il + direttamente alla resistenza.', 'Infila il pulsante a cavallo del solco, premendo bene tutte e 4 le gambe.', 'Attacca la USB e premi. Se il LED è sempre acceso, il pulsante è ruotato: stacca la USB e giralo di un quarto di giro.'] },
+  { e: '🔔', title: 'Il buzzer', tab: 'Buzzer',
+    goal: 'Fai suonare il buzzer collegandolo a + e −.', start: LAB_RAILS,
+    steps: [['Il <b>buzzer</b>: + nella colonna 8, − nella colonna 10', { t: 'buz', a: 'h8', b: 'h10' }], ['Un filo dalla striscia <b>+</b> alla colonna 8', { t: 'wire', a: 'T+8', b: 'j8' }], ['Un filo dalla colonna 10 alla striscia <b>−</b>', { t: 'wire', a: 'j10', b: 'T-10' }]],
+    real: ['Stacca il cavo USB.', 'Cerca il segno <b>+</b> sopra il buzzer (o la gamba più lunga).', 'Montalo come nel disegno e attacca la USB.', 'Se senti solo un «tic», il buzzer è <b>passivo</b>: non è rotto. Stacca la USB: lo faremo suonare con un programma.'] },
+  { e: '🚪', title: 'Il campanello', tab: 'Campanello',
+    goal: 'Tutto insieme: quando premi il pulsante si accende il LED e suona il buzzer.', start: [...LAB_RAILS, ...LAB_LED, ...LAB_BTN],
+    steps: [['Il <b>buzzer</b>: + nella colonna 14, − nella colonna 16', { t: 'buz', a: 'h14', b: 'h16' }], ['Un filo dalla colonna 6 (dopo il pulsante) alla colonna 14', { t: 'wire', a: 'g6', b: 'g14' }], ['Un filo dalla colonna 16 alla striscia <b>−</b>', { t: 'wire', a: 'j16', b: 'T-16' }]],
+    real: ['Stacca il cavo USB.', 'Parti dal circuito del pulsante, che già funziona.', 'Aggiungi il buzzer <b>dopo</b> il pulsante, così parte insieme al LED.', 'Attacca la USB e suona il campanello!'] },
+  { e: '🧪', title: 'Laboratorio libero', tab: 'Libero',
+    goal: 'Inventa il tuo circuito! Prova con due LED o due pulsanti, oppure scopri cosa succede se sbagli: qui non si rompe niente davvero.', start: LAB_RAILS, steps: [], real: [] },
+];
+const lab = { m: 0, parts: [], saved: {}, undo: [], tool: 'wire', first: null, power: false, pressed: new Set(), done: false, errors: 0, hints: 0, hint: null, timer: 0, id: 0, osc: null };
+const labHoles = {};
+const labStars = () => Object.assign([0, 0, 0, 0, 0, 0], me.get('labStars', []));
+
+/* ---------- geometria ---------- */
+function labXY(h) {
+  const p = LAB_PINS.indexOf(h);
+  if (p >= 0) return [186, 98 + p * 45];
+  const rail = /^([TB][+-])(\d+)$/.exec(h);
+  if (rail) return [276 + (rail[2] - 1) * 32, { 'T+': 45, 'T-': 73, 'B+': 447, 'B-': 475 }[rail[1]]];
+  const r = 'jihgfedcba'.indexOf(h[0]);
+  return [276 + (h.slice(1) - 1) * 32, (r < 5 ? 125 : 152) + r * 27];
+}
+/* i buchi con lo stesso nodo sono uniti dalla stessa molletta di metallo */
+function labNode(h) {
+  if (h === 'GND2') return 'GND';
+  if (LAB_PINS.includes(h)) return h;
+  if (/^[TB]/.test(h)) return h.slice(0, 2);
+  return ('fghij'.includes(h[0]) ? 'alto' : 'basso') + h.slice(1);
+}
+const labLegs = p => p.t === 'btn' ? ['e' + p.c, 'f' + p.c, 'e' + (p.c + 2), 'f' + (p.c + 2)] : [p.a, p.b];
+
+/* ---------- simulazione ---------- */
+function labSolve(parts, pressed, flipId, vfScale = 1) {
+  const up = {};
+  const find = n => { while (up[n] !== undefined) n = up[n]; return n; };
+  const join = (a, b) => { a = find(a); b = find(b); if (a !== b) up[a] = b; };
+  parts.forEach(p => {
+    if (p.t === 'wire') join(labNode(p.a), labNode(p.b));
+    if (p.t === 'btn') {
+      const [a, b, c, d] = labLegs(p).map(labNode);
+      join(a, b); join(c, d); if (pressed.has(p.id)) join(a, c);
+    }
+  });
+  const net = h => find(labNode(h));
+  const gnd = net('GND'), v3 = net('3V3'), v5 = net('5V');
+  const res = { net, gnd, v3, v5, short: v3 === gnd || v5 === gnd || v3 === v5, on: {} };
+  if (res.short) return res;
+  // LED e buzzer: conducono in un solo verso e solo sopra la tensione di soglia vf
+  const els = parts.filter(p => ['res', 'led', 'buz'].includes(p.t) && !p.burnt).map(p => {
+    let a = net(p.a), b = net(p.b); if (p.id === flipId) [a, b] = [b, a];
+    return { id: p.id, a, b, on: p.t === 'res', fixed: p.t === 'res', r: { res: 220, led: 20, buz: 100 }[p.t], vf: { res: 0, led: 2, buz: 1 }[p.t] * vfScale };
+  });
+  const nodes = [...new Set([v3, v5, ...els.flatMap(e => [e.a, e.b])])].filter(n => n !== gnd);
+  const ix = Object.fromEntries(nodes.map((n, i) => [n, i]));
+  const solve = () => {     // tensioni dei nodi: sistema lineare risolto con Gauss
+    const N = nodes.length, M = nodes.map((_, i) => { const r = Array(N + 1).fill(0); r[i] = 1e-9; return r; });
+    const src = (n, v) => { M[ix[n]][ix[n]] += 10; M[ix[n]][N] += 10 * v; };
+    src(v3, 3.3); src(v5, 5);
+    els.filter(e => e.on && e.a !== e.b).forEach(e => {
+      const g = 1 / e.r, a = ix[e.a], b = ix[e.b];
+      if (a !== undefined) { M[a][a] += g; M[a][N] += g * e.vf; if (b !== undefined) M[a][b] -= g; }
+      if (b !== undefined) { M[b][b] += g; M[b][N] -= g * e.vf; if (a !== undefined) M[b][a] -= g; }
+    });
+    for (let i = 0; i < N; i++) {
+      let p = i; for (let k = i + 1; k < N; k++) if (Math.abs(M[k][i]) > Math.abs(M[p][i])) p = k;
+      [M[i], M[p]] = [M[p], M[i]];
+      for (let k = 0; k < N; k++) if (k !== i && M[k][i]) { const f = M[k][i] / M[i][i]; for (let j = i; j <= N; j++) M[k][j] -= f * M[i][j]; }
+    }
+    return n => n === gnd ? 0 : M[ix[n]][N] / M[ix[n]][ix[n]];
+  };
+  let V = solve();
+  for (let k = 0; k < 200; k++) {
+    const bad = els.find(e => { const d = V(e.a) - V(e.b) - e.vf; return !e.fixed && (e.on ? d < -1e-6 : d > 1e-6); });
+    if (!bad) break;
+    bad.on = !bad.on; V = solve();
+  }
+  els.forEach(e => { const v = V(e.a) - V(e.b); res.on[e.id] = { v, i: e.on ? (v - e.vf) / e.r : 0 }; });
+  return res;
+}
+const labWorks = (p, s) => {
+  const x = s.on[p.id]; if (!x || p.burnt) return false;
+  return p.t === 'led' ? x.i > 0.001 : p.t === 'buz' ? x.v > 1.8 : false;
+};
+
+/* ---------- disegno ---------- */
+(function buildLabBoard() {
+  const colX = c => 276 + (c - 1) * 32;
+  let s = `<rect x="14" y="30" width="196" height="450" rx="14" fill="#24324f"/>
+    <rect x="30" y="52" width="80" height="112" rx="6" fill="#c7ccd6"/><text x="70" y="126" text-anchor="middle" font-size="18" fill="#24324f">ESP32</text>
+    <path d="M42 66 h10 v14 h10 v-14 h10 v14 h10 v-14 h10 v14 h8" fill="none" stroke="#8a93a6" stroke-width="3"/>
+    <rect x="42" y="450" width="60" height="38" rx="5" fill="#aeb5c3"/><text x="72" y="474" text-anchor="middle" font-size="13" fill="#24324f">USB</text>
+    <circle id="labPwrLed" cx="46" cy="425" r="7" fill="#55607a"/>
+    <rect x="246" y="14" width="668" height="482" rx="14" fill="#fdfdfb" stroke="#d8d2c4" stroke-width="3"/>
+    <rect x="248" y="250" width="664" height="20" fill="#e7e2d6"/>`;
+  [[28, '#e5484d'], [90, '#3d7bff'], [430, '#e5484d'], [490, '#3d7bff']].forEach(([y, c]) => s += `<line x1="266" x2="896" y1="${y}" y2="${y}" stroke="${c}" stroke-width="2.5"/>`);
+  [['+', 51, '#c92a30'], ['−', 79, '#2a5bc7'], ['+', 453, '#c92a30'], ['−', 481, '#2a5bc7']].forEach(([t, y, c]) => s += `<text x="257" y="${y}" text-anchor="middle" font-size="18" fill="${c}">${t}</text>`);
+  for (let c = 1; c <= LAB_COLS; c++) [108, 419].forEach(y => s += `<text x="${colX(c)}" y="${y}" text-anchor="middle" font-size="13" fill="#6b7489">${c}</text>`);
+  [...'jihgfedcba'].forEach(r => s += `<text x="257" y="${labXY(r + 1)[1] + 4}" text-anchor="middle" font-size="13" fill="#6b7489">${r}</text>`);
+  const ids = [...LAB_PINS];
+  for (let c = 1; c <= LAB_COLS; c++) ids.push('T+' + c, 'T-' + c, 'B+' + c, 'B-' + c, ...[...'abcdefghij'].map(r => r + c));
+  ids.forEach(h => {
+    const [x, y] = labXY(h), pin = LAB_PINS.includes(h), gpio = pin && !LAB_POWER.includes(h);
+    if (pin) s += `<text x="168" y="${y + 5}" text-anchor="end" font-size="15" fill="${gpio ? '#8b98b5' : '#fff'}">${h.replace('GND2', 'GND')}</text>`;
+    s += `<g class="hole${pin ? ' pin' : ''}${gpio ? ' gpio' : ''}" data-h="${h}"><rect class="hit" x="${x - 15}" y="${y - 13}" width="30" height="26" rx="6"/>${pin ? `<rect class="dot" x="${x - 8}" y="${y - 8}" width="16" height="16" rx="3"/>` : `<circle class="dot" cx="${x}" cy="${y}" r="5"/>`}</g>`;
+  });
+  $('labSvg').innerHTML = s + '<g id="labParts"></g>';
+  document.querySelectorAll('#labSvg .hole').forEach(el => {
+    const h = el.dataset.h; labHoles[h] = el;
+    el.onclick = () => labClick(h);
+    el.onmouseenter = () => Object.keys(labHoles).forEach(k => labHoles[k].classList.toggle('same', labNode(k) === labNode(h)));
+    el.onmouseleave = () => Object.values(labHoles).forEach(x => x.classList.remove('same'));
+  });
+})();
+
+function labColor(p) {   // rosso = più, nero = meno, altri colori per il resto
+  const n = [labNode(p.a), labNode(p.b)];
+  if (n.some(x => ['3V3', '5V', 'T+', 'B+'].includes(x))) return '#e5484d';
+  if (n.some(x => ['GND', 'T-', 'B-'].includes(x))) return '#2b2f3a';
+  return ['#22a765', '#3d7bff', '#f59e0b', '#8b5cf6'][p.id % 4];
+}
+function labDrawPart(p, sol) {
+  const work = sol && !sol.short && labWorks(p, sol), open = `<g class="comp" data-id="${p.id}">`;
+  if (p.t === 'btn') {
+    const [x1, y1] = labXY('f' + p.c), [x2, y2] = labXY('e' + (p.c + 2)), cx = (x1 + x2) / 2, cy = (y1 + y2) / 2, dn = lab.pressed.has(p.id);
+    return `${open}${labLegs(p).map(h => { const [x, y] = labXY(h); return `<line x1="${x}" y1="${y}" x2="${x}" y2="${cy}" stroke="#9aa3b5" stroke-width="5" stroke-linecap="round"/>`; }).join('')}
+      <rect x="${x1 - 4}" y="${cy - 22}" width="${x2 - x1 + 8}" height="44" rx="7" fill="#39425a"/>
+      <circle class="cap" data-id="${p.id}" cx="${cx}" cy="${cy}" r="${dn ? 15 : 18}" fill="${dn ? '#c9921a' : '#ffc93c'}" stroke="#1f2a44" stroke-width="2"/></g>`;
+  }
+  const [ax, ay] = labXY(p.a), [bx, by] = labXY(p.b), mx = (ax + bx) / 2, my = (ay + by) / 2, len = Math.hypot(bx - ax, by - ay) || 1;
+  const leg = (x, y, tx, ty) => `<line x1="${x}" y1="${y}" x2="${tx}" y2="${ty}" stroke="#8a93a6" stroke-width="4" stroke-linecap="round"/>`;
+  if (p.t === 'wire') {
+    const d = `M${ax} ${ay} Q${mx} ${my + Math.min(46, len * .18)} ${bx} ${by}`, c = labColor(p);
+    return `${open}<path d="${d}" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" opacity=".7"/><path d="${d}" fill="none" stroke="${c}" stroke-width="5.5" stroke-linecap="round"/>
+      <circle cx="${ax}" cy="${ay}" r="6" fill="${c}"/><circle cx="${bx}" cy="${by}" r="6" fill="${c}"/></g>`;
+  }
+  if (p.t === 'res') {
+    const w = Math.min(70, len * .7), a = Math.atan2(by - ay, bx - ax) * 180 / Math.PI;
+    return `${open}${leg(ax, ay, bx, by)}<g transform="translate(${mx} ${my}) rotate(${a})"><rect x="${-w / 2}" y="-9" width="${w}" height="18" rx="8" fill="#e8cfa0" stroke="#b08d53" stroke-width="1.5"/>
+      ${[['#d22', -.3], ['#d22', -.12], ['#7a4a20', .06], ['#c9a227', .3]].map(([c, k]) => `<rect x="${w * k - 2.5}" y="-9" width="5" height="18" fill="${c}"/>`).join('')}</g></g>`;
+  }
+  if (p.t === 'led') {
+    const y = my - 26, fill = p.burnt ? '#4b4b4b' : work ? '#ff3b30' : '#e79a9a', side = ax <= bx ? -1 : 1;
+    return `${open}${leg(ax, ay, mx + side * 7, y + 8)}${leg(bx, by, mx - side * 7, y + 8)}${work ? `<circle cx="${mx}" cy="${y - 4}" r="38" fill="#ff3b30" opacity=".22"/><circle cx="${mx}" cy="${y - 4}" r="26" fill="#ff6b5e" opacity=".35"/>` : ''}
+      <path d="M${mx - 14} ${y + 10} v-14 a14 14 0 0 1 28 0 v14z" fill="${fill}" stroke="#7d2226" stroke-width="2"/><text x="${ax + side * 11}" y="${ay - 6}" text-anchor="middle" font-size="17" fill="#c92a30">+</text>${p.burnt ? `<text x="${mx}" y="${y - 16}" text-anchor="middle" font-size="22">💨</text>` : ''}</g>`;
+  }
+  const dx = (ax - mx) / len * 28, dy = (ay - my) / len * 28;
+  return `${open}${leg(ax, ay, bx, by)}${work ? `<g fill="none" stroke="#0ea5a4" stroke-width="4"><circle cx="${mx}" cy="${my}" r="34" opacity=".7"/><circle cx="${mx}" cy="${my}" r="43" opacity=".35"/></g>` : ''}
+    <circle cx="${mx}" cy="${my}" r="25" fill="#23262e"/><circle cx="${mx}" cy="${my}" r="5" fill="#8a93a6"/><text x="${mx + dx}" y="${my + dy + 6}" text-anchor="middle" font-size="17" fill="#fff">+</text></g>`;
+}
+
+/* ---------- schermata ---------- */
+function labSay(lines, cls = '') { $('labMsg').className = 'lab-msg ' + cls; $('labMsg').innerHTML = [].concat(lines).map(l => `<div>${l}</div>`).join(''); }
+function labStepDone(g) {
+  return lab.parts.some(p => {
+    if (p.t !== g.t) return false;
+    if (p.t === 'btn') return p.c === g.c;
+    const P = [labNode(p.a), labNode(p.b)], G = [labNode(g.a), labNode(g.b)];
+    return (P[0] === G[0] && P[1] === G[1]) || (['wire', 'res'].includes(p.t) && P[0] === G[1] && P[1] === G[0]);
+  });
+}
+function renderLab() {
+  const M = LAB[lab.m], stars = labStars();
+  const sol = lab.power ? labSolve(lab.parts, lab.pressed) : null;
+  $('labTabs').innerHTML = LAB.map((x, i) => `<button class="tab" data-i="${i}" aria-pressed="${i === lab.m}">${x.e} ${i < 5 ? i + 1 + '. ' : ''}${x.tab}${stars[i] ? ' ' + '⭐'.repeat(stars[i]) : ''}</button>`).join('');
+  $('labTabs').querySelectorAll('.tab').forEach(b => b.onclick = () => openLab(+b.dataset.i));
+  $('labTools').innerHTML = Object.entries(LAB_TOOLS).map(([k, t]) => `<button class="lab-tool" data-t="${k}" aria-pressed="${k === lab.tool}">${t.e} ${t.n}</button>`).join('')
+    + '<button class="lab-tool" data-x="undo">↩ Annulla</button><button class="lab-tool" data-x="reset">🧹 Ricomincia</button>';
+  $('labTools').querySelectorAll('[data-t]').forEach(b => b.onclick = () => {
+    if (labLocked()) return;
+    lab.tool = b.dataset.t; lab.first = null; lab.hint = null; renderLab(); labSay(LAB_TIP[lab.tool]);
+  });
+  $('labTools').querySelector('[data-x=undo]').onclick = () => {
+    if (labLocked() || !lab.undo.length) return;
+    lab.parts = lab.saved[lab.m] = lab.undo.pop(); lab.first = null; lab.hint = null; renderLab(); labSay('Ultima mossa annullata.');
+  };
+  $('labTools').querySelector('[data-x=reset]').onclick = () => { delete lab.saved[lab.m]; openLab(lab.m, true); };
+  $('labSvg').classList.toggle('trash', lab.tool === 'trash' && !lab.power);
+  $('labPower').textContent = lab.power ? '⏏️ Stacca la USB' : '🔌 Attacca la USB e prova!';
+  $('labPower').classList.toggle('on', lab.power);
+  $('labPwrLed').setAttribute('fill', lab.power ? '#ff3b30' : '#55607a');
+  const hintHoles = lab.hint ? labLegs(lab.hint) : [];
+  Object.entries(labHoles).forEach(([h, el]) => {
+    const n = sol && sol.net(h);
+    el.classList.toggle('v3', !!sol && n === sol.v3); el.classList.toggle('v5', !!sol && n === sol.v5); el.classList.toggle('gnd', !!sol && n === sol.gnd);
+    el.classList.toggle('first', lab.first === h); el.classList.toggle('hint', hintHoles.includes(h));
+  });
+  const order = { res: 0, btn: 1, buz: 2, wire: 3, led: 4 };
+  $('labParts').innerHTML = [...lab.parts].sort((a, b) => order[a.t] - order[b.t]).map(p => labDrawPart(p, sol)).join('');
+  $('labParts').querySelectorAll('.comp').forEach(g => g.onclick = () => {
+    if (lab.tool !== 'trash' || lab.power) return;
+    labChange(() => lab.parts = lab.parts.filter(p => p.id !== +g.dataset.id)); labSay('Pezzo tolto.');
+  });
+  $('labParts').querySelectorAll('.cap').forEach(c => c.onpointerdown = e => {
+    if (lab.tool === 'trash' && !lab.power) return;
+    e.preventDefault(); lab.pressed.add(+c.dataset.id); labRun();
+    if (!lab.power) labSay('Clic! Ma senza corrente non succede niente: attacca la USB.');
+  });
+  const real = M.real.length && (lab.done || stars[lab.m]);
+  $('labSide').innerHTML = `<div class="q-count">${lab.m < 5 ? `Missione ${lab.m + 1} di 5` : 'Senza regole'}</div><h3>${M.e} ${M.title}</h3><p>${M.goal}</p>
+    ${M.steps.length ? `<ol>${M.steps.map(([t, g]) => `<li class="${labStepDone(g) ? 'done' : ''}">${t}</li>`).join('')}</ol><button class="btn" id="labHint">💡 Mostrami dove</button>` : ''}
+    <p class="fun lab-legend">${lab.power ? '🔴 buchi a 3,3 volt<br>🟠 buchi a 5 volt<br>🔵 buchi a GND (0 volt)' : '🟣 Passa il mouse su un buco: diventano viola tutti quelli uniti sotto la plastica.'}</p>
+    ${real ? `<div class="lab-real"><h4>🔧 Ora montalo dal vero</h4><ol>${M.real.map(r => `<li>${r}</li>`).join('')}</ol></div>` : M.real.length ? '<p class="fun">🔒 Quando il circuito funziona qui, compaiono le istruzioni per montarlo dal vero.</p>' : ''}`;
+  if ($('labHint')) $('labHint').onclick = labShowHint;
+}
+function labLocked() {
+  if (!lab.power) return false;
+  labSay('✋ Prima stacca la USB! I fili si spostano sempre senza corrente, anche dal vero.', 'bad'); sfx.miss(); return true;
+}
+function labChange(fn) { lab.undo.push(lab.parts.map(p => ({ ...p }))); fn(); lab.saved[lab.m] = lab.parts; lab.first = null; lab.hint = null; renderLab(); }
+function labShowHint() {
+  if (labLocked()) return;
+  const s = LAB[lab.m].steps.find(([, g]) => !labStepDone(g));
+  if (!s) { labSay('Hai messo tutti i pezzi del disegno: attacca la USB e prova!'); return; }
+  lab.hints++; lab.hint = s[1]; lab.tool = s[1].t; lab.first = null; renderLab();
+  labSay(`💡 ${s[0]}. ${s[1].t === 'btn' ? 'Clicca un buco della colonna ' + s[1].c : 'Clicca i buchi gialli'}${['led', 'buz'].includes(s[1].t) ? `, cominciando dalla colonna ${s[1].a.slice(1)}` : ''}.`);
+}
+function labClick(h) {
+  if (labLocked()) return;
+  const t = lab.tool, used = x => lab.parts.some(p => labLegs(p).includes(x));
+  const no = m => { labSay(m, 'bad'); sfx.miss(); };
+  if (t === 'trash') return labSay(LAB_TIP.trash);
+  if (LAB_PINS.includes(h) && !LAB_POWER.includes(h)) return no(`${h} è un pin GPIO: lo useremo quando scriveremo il programma. Per ora bastano 3V3 e GND.`);
+  if (t !== 'wire' && LAB_PINS.includes(h)) return no('Sui pin della scheda si attaccano solo i fili. Scegli «Filo».');
+  if (t === 'btn') {
+    if (/^[TB]/.test(h)) return no('Il pulsante va nella parte centrale, a cavallo del solco.');
+    const c = +h.slice(1);
+    if (c + 2 > LAB_COLS) return no('Qui non ci sta: scegli una colonna più a sinistra.');
+    if (labLegs({ t, c }).some(used)) return no('Uno dei buchi vicino al solco è già occupato.');
+    labChange(() => lab.parts = [...lab.parts, { t, c, id: ++lab.id }]); sfx.ok();
+    return labSay(`Pulsante messo nelle colonne ${c} e ${c + 2}.`);
+  }
+  if (lab.first === h) { lab.first = null; return renderLab(); }
+  if (used(h)) return no('Questo buco è già occupato: usane un altro della stessa colonna, sono uniti!');
+  if (!lab.first) {
+    lab.first = h; renderLab();
+    return labSay(t === 'led' ? 'Gamba lunga (+) messa. Ora scegli il buco della gamba corta (−).' : t === 'buz' ? 'Il + è messo. Ora scegli il buco del −.' : 'Bene, ora scegli il secondo buco.');
+  }
+  const a = lab.first, [x1, y1] = labXY(a), [x2, y2] = labXY(h);
+  if (t !== 'wire' && Math.hypot(x2 - x1, y2 - y1) > 230) return no('Le gambe non arrivano così lontano: scegli un buco più vicino.');
+  labChange(() => lab.parts = [...lab.parts, { t, a, b: h, id: ++lab.id }]); sfx.ok();
+  labSay(`${LAB_TOOLS[t].n}: fatto!`);
+}
+
+/* ---------- prova del circuito ---------- */
+function labDiagnose(sol) {
+  const out = [], all = new Set(lab.parts.filter(p => p.t === 'btn').map(p => p.id));
+  const NAME = { led: 'Il LED', buz: 'Il buzzer', res: 'La resistenza' };
+  const LOOSE = { led: ['La gamba lunga (+) del LED non è collegata', 'La gamba corta (−) del LED non è collegata'], buz: ['Il + del buzzer non è collegato', 'Il − del buzzer non è collegato'] };
+  const ends = {}, add = n => ends[n] = (ends[n] || 0) + 1;   // quanti pezzi arrivano a ogni nodo
+  ['3V3', '5V', 'GND'].forEach(h => add(sol.net(h)));
+  lab.parts.forEach(p => { if (p.t !== 'wire') new Set(labLegs(p).map(sol.net)).forEach(add); });
+  const pressedAll = labSolve(lab.parts, all);
+  lab.parts.forEach(p => {
+    if (!NAME[p.t]) return;
+    if (p.burnt) return out.push('💨 Il LED è bruciato: troppa corrente! Stacca la USB, toglilo, mettine uno nuovo e aggiungi la resistenza in fila.');
+    if (sol.net(p.a) === sol.net(p.b)) return out.push(`⚠️ ${NAME[p.t]} ha le due gambe collegate tra loro: la corrente non ci passa dentro. Controlla che siano in colonne diverse.`);
+    if (p.t === 'res' || labWorks(p, sol)) return;
+    if (labWorks(p, pressedAll)) return out.push(`👉 ${NAME[p.t]} aspetta: tieni premuto il pulsante!`);
+    if (labWorks(p, labSolve(lab.parts, all, p.id))) return out.push(`🔄 ${NAME[p.t]} è al contrario! Toglilo e rimettilo scambiando + e −.`);
+    const i = [p.a, p.b].findIndex(h => ends[sol.net(h)] < 2);
+    if (i >= 0) return out.push(`🔎 ${LOOSE[p.t][i]} a niente: controlla la colonna.`);
+    if (sol.on[p.id].i > 0.0005) return out.push(`🔅 ${NAME[p.t]} riceve troppo poca corrente per funzionare.`);
+    // con soglie quasi nulle funzionerebbe: la strada c'è, ma ci sono troppi pezzi in fila
+    if (labWorks({ ...p, t: 'led' }, labSolve(lab.parts, all, null, 0.05))) return out.push(`🪫 ${NAME[p.t]} è in fila con un altro pezzo e 3,3 volt non bastano per tutti e due: mettili su due strade separate (in parallelo).`);
+    out.push(`🔎 ${NAME[p.t]} non riceve corrente: segui la strada col dito da 3V3 fino a GND e cerca dove si interrompe.`);
+  });
+  if (!out.length && lab.m === 0) {
+    const on = (r, n) => sol.net(r + '1') === n;
+    if (on('T+', sol.gnd) || on('T-', sol.v3) || on('B+', sol.gnd) || on('B-', sol.v3)) out.push('🔄 Hai scambiato le strisce: 3V3 va sul + e GND va sul −.');
+    else if (on('T+', sol.v5) || on('B+', sol.v5)) out.push('🟠 Hai usato i 5 volt: per i nostri circuiti serve il pin 3V3.');
+    else {
+      if (!on('T+', sol.v3) && !on('B+', sol.v3)) out.push('🔎 Nessuna striscia + riceve i 3,3 volt: manca il filo da 3V3.');
+      if (!on('T-', sol.gnd) && !on('B-', sol.gnd)) out.push('🔎 Nessuna striscia − è collegata a GND: manca il filo nero.');
+      if (!out.length) out.push('🔎 Usa le due strisce vicine, + e −, dalla stessa parte della breadboard.');
+    }
+  }
+  return [...new Set(out)];
+}
+function labGoal(sol) {
+  const idle = labSolve(lab.parts, new Set());
+  const lit = (t, s) => lab.parts.some(p => p.t === t && labWorks(p, s));
+  switch (lab.m) {
+    case 0: return ['T', 'B'].some(r => sol.net(r + '+1') === sol.v3 && sol.net(r + '-1') === sol.gnd);
+    case 1: return lit('led', sol);
+    case 2: return lit('led', sol) && !lit('led', idle);
+    case 3: return lit('buz', sol);
+    case 4: return lit('led', sol) && lit('buz', sol) && !lit('led', idle) && !lit('buz', idle);
+  }
+  return false;
+}
+function labRun() {
+  if (!lab.power) { renderLab(); return; }
+  const sol = labSolve(lab.parts, lab.pressed);
+  if (sol.short) {
+    lab.power = false; lab.pressed.clear(); lab.errors++; labBuzz(false); sfx.lose(); renderLab();
+    labSay(sol.v3 === sol.v5 && sol.v3 !== sol.gnd
+      ? ['💥 Hai unito 3V3 e 5V: hanno tensioni diverse e così la scheda si può rovinare.', 'Ho staccato io la USB: togli il filo che li collega.']
+      : ['💥 Cortocircuito! La corrente va dritta da + a − senza attraversare nessun pezzo.', 'Ho staccato io la USB: cerca il collegamento che unisce 3V3 (o 5V) con GND.'], 'bad');
+    return;
+  }
+  const hot = lab.parts.filter(p => p.t === 'led' && !p.burnt && sol.on[p.id].i > 0.03);
+  if (hot.length) { hot.forEach(p => p.burnt = true); lab.errors++; sfx.lose(); return labRun(); }
+  renderLab();
+  labBuzz(lab.parts.some(p => p.t === 'buz' && labWorks(p, sol)));
+  const ok = labGoal(sol);
+  if (ok && !lab.done) return labWin();
+  if (ok) return labSay('🎉 Il circuito funziona!', 'good');
+  const d = labDiagnose(sol), wait = d.every(x => x.startsWith('👉'));
+  if (d.length) return labSay(lab.done && wait ? '🎉 Funziona! Tieni premuto il pulsante per riprovare.' : d, wait ? (lab.done ? 'good' : '') : 'bad');
+  if (lab.m === 5 && lab.parts.some(p => labWorks(p, sol))) return labSay('✅ Funziona!', 'good');
+  if (lab.parts.some(p => labWorks(p, sol))) return labSay({
+    2: 'Il LED si accende anche senza premere: la corrente deve passare prima dal pulsante.',
+    4: 'C\'è corrente, ma LED e buzzer devono partire tutti e due, e solo quando premi il pulsante.',
+  }[lab.m] || 'Questo pezzo funziona, ma non è ancora quello della missione.');
+  labSay('La scheda è accesa, ma non c\'è ancora niente da far funzionare. Stacca la USB e aggiungi i pezzi.');
+}
+function labWin() {
+  lab.done = true;
+  const M = LAB[lab.m], s = Math.max(1, 3 - (lab.errors ? 1 : 0) - (lab.hints ? 1 : 0)), all = labStars();
+  if (s > all[lab.m]) { all[lab.m] = s; me.set('labStars', all); }
+  logGame({ g: 'lab', diff: '', what: M.title, stars: s, errors: lab.errors, hints: lab.hints });
+  renderLab(); labSay('🎉 Funziona!', 'good'); sfx.win();
+  lab.timer = setTimeout(() => {
+    lab.pressed.clear(); labRun(); labBuzz(false);
+    const real = () => { labOff(); $('labSide').querySelector('.lab-real').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+    showResult({
+      emoji: M.e, title: 'Il circuito funziona!', sub: `Missione «${M.title}» completata. Adesso puoi montarlo dal vero!`, stars: s,
+      stats: [['💥 Guasti', lab.errors], ['💡 Aiuti usati', lab.hints]], hint: 'Premi Invio per le istruzioni dal vero',
+      actions: [['🔧 Montalo dal vero', real, true], [lab.m < 4 ? '➡ Prossima missione' : '🧪 Laboratorio libero', () => openLab(lab.m + 1)], ['🏠 Menu', goMenu]],
+    });
+  }, 1800);
+}
+function labBuzz(on) {
+  if (on && !lab.osc && !muted) {
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = 'square'; o.frequency.value = 2000; g.gain.value = 0.03; o.connect(g).connect(ac.destination); o.start(); lab.osc = o;
+    } catch (e) {}
+  } else if ((!on || muted) && lab.osc) { lab.osc.stop(); lab.osc = null; }
+}
+function stopLab() { clearTimeout(lab.timer); lab.power = false; lab.pressed.clear(); labBuzz(false); }
+function labOff() { stopLab(); renderLab(); labSay('USB staccata: ora puoi spostare i pezzi in sicurezza.'); }
+function openLab(m, reset) {
+  stopLab(); hideResult();
+  Object.assign(lab, { m, undo: [], first: null, hint: null, tool: 'wire', done: false, errors: 0, hints: 0 });
+  lab.parts = lab.saved[m] || LAB[m].start.map(p => ({ ...p, id: ++lab.id }));
+  show('lab'); renderLab();
+  labSay(reset ? 'Breadboard ripulita. Si ricomincia!' : 'Scegli un pezzo qui sopra e clicca i buchi per collegarlo. Poi attacca la USB e prova.');
+}
+$('labPower').onclick = () => {
+  if (lab.power) return labOff();
+  lab.power = true; lab.first = null; lab.hint = null; labRun();
+};
+['pointerup', 'pointercancel', 'blur'].forEach(ev => window.addEventListener(ev, () => {
+  if (!lab.pressed.size) return;
+  lab.pressed.clear(); if (current === 'lab') labRun();
+}));
+$('muteBtn').addEventListener('click', () => { if (muted) labBuzz(false); });
+$('labMenu').onclick = goMenu;
+$('playLab').onclick = () => { const i = labStars().slice(0, 5).indexOf(0); openLab(i < 0 ? 5 : i); };
+
 /* ======================= PROGRESSI ======================= */
 const GAMES = {
   race: { e: '🏎️', n: 'Gara di scrittura', sub: x => x.what, res: x => `${x.score} ppm · 🎯 ${x.acc}%${x.won ? ' · 🏆 robot battuto' : ''}` },
@@ -2644,6 +3156,7 @@ const GAMES = {
   dino: { e: '🤖', n: 'Corsa delle scorciatoie', res: x => `${x.score} punti · ${x.jumps} salti` },
   pc:   { e: '🖥️', n: 'Quiz del PC', res: x => `${x.score} punti · ${x.correct}/${x.tot} giuste` },
   quiz: { e: '🧩', n: 'Grande quiz', sub: x => `Tappa ${x.tappa}: ${TAPPE[x.tappa - 1].title}`, res: x => `${x.score}/${x.max} punti · ✍️ ${x.chars} lettere` },
+  lab:  { e: '🔌', n: 'Laboratorio ESP32', sub: x => x.what, res: x => x.errors ? `circuito ok · 💥 ${x.errors}` : 'circuito ok' },
 };
 const hist = { filter: 'all', shown: 40 };
 const dayKey = ts => new Date(ts).toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
@@ -2688,7 +3201,7 @@ function renderHistList() {
     const time = new Date(x.ts).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
     html += `<div class="h-row">
       <span class="h-time">${time}</span>
-      <span class="h-what">${g.e} <b>${g.n}</b><span class="pill ${x.diff}">${DIFF[x.diff] ? DIFF[x.diff].label : ''}</span>${g.sub ? `<small>${esc(g.sub(x))}</small>` : ''}</span>
+      <span class="h-what">${g.e} <b>${g.n}</b>${DIFF[x.diff] ? `<span class="pill ${x.diff}">${DIFF[x.diff].label}</span>` : ''}${g.sub ? `<small>${esc(g.sub(x))}</small>` : ''}</span>
       <span class="h-res">${g.res(x)}</span>
       <span class="h-stars">${[1, 2, 3].map(i => `<span class="${i <= (x.stars || 0) ? '' : 'off'}">⭐</span>`).join('')}${x.rec ? ' 🏆' : ''}</span>
     </div>`;
